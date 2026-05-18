@@ -1,0 +1,149 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  password      String
+  role          String    @default("COMERCIAL") // ADMIN or COMERCIAL
+  leads         Lead[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Lead {
+  id               String        @id @default(cuid())
+  businessId       String
+  businessName     String
+  category         String
+  address          String
+  city             String?
+  postalCode       String?
+  phone            String?
+  email            String?
+  website          String?
+  socialMedia      String?       // JSON string: { instagram, facebook, tiktok, linkedin }
+  hasWebsite       Boolean       @default(false)
+  hasOldWebsite    Boolean       @default(false)
+  hasSocialMedia   Boolean       @default(false)
+  rating           Float?
+  reviewCount      Int?
+  lastReviewDate   DateTime?
+  latitude         Float
+  longitude        Float
+  distance         Float?
+  openingHours     String?       // JSON string
+  isOpenNow        Boolean?
+  photos           String?       // JSON string array
+  description      String?
+  priceLevel       Int?          // 1-4
+  opportunityScore Int           @default(0)
+  status           String        @default("TO_CONTACT") // TO_CONTACT, CONTACTED, IN_CONVERSATION, PROPOSAL_SENT, CLIENT, DISCARDED
+  priority         String        @default("MEDIUM") // HIGH, MEDIUM, LOW
+  product          String?       // WEB_SAAS, PHYSICAL_PRODUCT, MARKETING_SEO, UNDEFINED
+  tags             String?       // JSON string array
+  notes            Note[]
+  history          LeadHistory[]
+  assignedTo       User          @relation(fields: [userId], references: [id])
+  userId           String
+  nextActionDate   DateTime?
+  nextAction       String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([businessId])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  content   String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  leadId    String
+  authorId  String
+  authorName String
+  createdAt DateTime @default(now())
+
+  @@index([leadId])
+}
+
+model LeadHistory {
+  id         String   @id @default(cuid())
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  leadId     String
+  fromStatus String
+  toStatus   String
+  changedBy  String
+  changedByName String
+  createdAt  DateTime @default(now())
+
+  @@index([leadId])
+}
+
+model Invitation {
+  id        String   @id @default(cuid())
+  email     String
+  role      String   @default("COMERCIAL")
+  token     String   @unique
+  expiresAt DateTime
+  createdBy String
+  createdAt DateTime @default(now())
+  used      Boolean  @default(false)
+}
+
+model Settings {
+  id              String  @id @default(cuid())
+  userId          String  @unique
+  defaultRadius   Int     @default(5000)
+  defaultCategories String? // JSON array
+  darkMode        Boolean @default(false)
+  emailNotifications Boolean @default(true)
+}
